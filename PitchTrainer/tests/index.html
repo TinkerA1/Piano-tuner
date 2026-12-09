@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pitch Trainer Tests</title>
+  <style>
+    :root { color-scheme: light dark; --ok: #1f9d63; --bad: #c43d3d; --muted: #6b7489; }
+    body { font: 15px/1.5 system-ui, sans-serif; margin: 0; padding: 24px 16px; max-width: 860px; margin-inline: auto; background: Canvas; color: CanvasText; }
+    h1 { font-size: 1.3rem; }
+    #summary { font-weight: 600; margin-bottom: 16px; }
+    ul { list-style: none; padding: 0; margin: 0; }
+    li { padding: 6px 0; border-bottom: 1px solid color-mix(in srgb, CanvasText 12%, transparent); }
+    .ok::before { content: "✓ "; color: var(--ok); font-weight: 700; }
+    .bad::before { content: "✗ "; color: var(--bad); font-weight: 700; }
+    .detail { display: block; color: var(--muted); font-size: 0.85rem; margin-left: 1.3em; }
+    .bad .detail { color: var(--bad); }
+  </style>
+</head>
+<body>
+  <h1>Pitch Trainer unit tests</h1>
+  <p id="summary">Running…</p>
+  <ul id="list"></ul>
+  <script type="module">
+    import { run } from './tests.js';
+    const results = await run();
+    const list = document.getElementById('list');
+    for (const r of results) {
+      const li = document.createElement('li');
+      li.className = r.ok ? 'ok' : 'bad';
+      li.textContent = r.name;
+      if (r.detail) {
+        const d = document.createElement('span');
+        d.className = 'detail';
+        d.textContent = r.detail;
+        li.append(d);
+      }
+      list.append(li);
+    }
+    const failed = results.filter((r) => !r.ok).length;
+    const summary = document.getElementById('summary');
+    summary.textContent = failed ? `${failed} of ${results.length} tests failed` : `All ${results.length} tests passed`;
+    summary.style.color = failed ? 'var(--bad)' : 'var(--ok)';
+    window.__testResults = results;
+  </script>
+</body>
+</html>

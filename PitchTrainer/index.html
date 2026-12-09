@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pitch Trainer</title>
+  <meta name="description" content="Learn to sing a target note with real-time visual feedback. Runs entirely in your browser.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="stylesheet" href="css/styles.css">
+  <script>
+    // Apply saved theme before first paint to avoid a flash.
+    try {
+      const t = JSON.parse(localStorage.getItem('pitchTrainer.settings') || '{}').theme;
+      if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+    } catch (e) { /* storage unavailable: follow system */ }
+  </script>
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <header class="app-header">
+    <h1 class="app-name">Pitch Trainer</h1>
+    <div class="header-actions">
+      <div id="mic-status" class="mic-status" data-state="off" role="status" aria-live="polite">
+        <span class="mic-status-icon" aria-hidden="true"></span>
+        <span class="mic-status-text">Mic off</span>
+      </div>
+      <button id="settings-open" class="icon-button" type="button" aria-haspopup="dialog"
+              aria-controls="settings-dialog" aria-label="Settings" title="Settings">
+        <span aria-hidden="true">⚙</span>
+      </button>
+      <button id="theme-toggle" class="icon-button" type="button" aria-label="Theme: follow system. Click to change.">
+        <span class="theme-icon" aria-hidden="true">◐</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <section class="card practice-card" aria-labelledby="target-heading" data-state="off">
+      <div class="target-row">
+        <button id="target-down" class="icon-button step-button" type="button" aria-label="Lower target note">
+          <span aria-hidden="true">−</span>
+        </button>
+        <div class="target-display">
+          <h2 id="target-heading" class="target-caption">Target note</h2>
+          <div class="target-note" id="target-note" aria-live="polite">
+            <span class="tn-letter">A</span><span class="tn-acc"></span><span class="tn-oct">3</span>
+          </div>
+          <div class="target-hz" id="target-hz">220 Hz</div>
+        </div>
+        <button id="target-up" class="icon-button step-button" type="button" aria-label="Raise target note">
+          <span aria-hidden="true">+</span>
+        </button>
+      </div>
+
+      <div class="target-picker">
+        <label class="field">
+          <span class="field-label">Note</span>
+          <select id="pick-note"></select>
+        </label>
+        <label class="field">
+          <span class="field-label">Octave</span>
+          <select id="pick-octave"></select>
+        </label>
+        <button id="play-note" class="secondary-button" type="button" title="Play the target note (shortcut: P)">
+          <span class="btn-icon" aria-hidden="true">🔊</span>
+          <span class="btn-label">Play note</span>
+        </button>
+      </div>
+
+      <div class="ball-wrap">
+        <canvas id="ball-canvas" class="ball-canvas" role="img"
+                aria-label="Pitch ball: shows whether you are above, below, or inside the target band."></canvas>
+      </div>
+
+      <p class="practice-hint" id="practice-hint" data-dir="none">
+        <span class="ph-icon" aria-hidden="true">🎙</span>
+        <span class="ph-text">Start the microphone to begin.</span>
+      </p>
+      <p class="hearing" id="hearing">&nbsp;</p>
+      <p class="visually-hidden" id="practice-announce" aria-live="polite"></p>
+
+      <div id="mic-message" class="message" role="alert" hidden></div>
+
+      <div class="controls-row">
+        <button id="mic-toggle" class="primary-button" type="button" aria-pressed="false">
+          <span class="btn-icon" aria-hidden="true">🎙</span>
+          <span class="btn-label">Start microphone</span>
+        </button>
+      </div>
+
+      <fieldset class="strictness" id="strictness">
+        <legend class="field-label">Strictness</legend>
+        <div class="seg" id="strictness-options"></div>
+        <p class="strictness-desc" id="strictness-desc"></p>
+        <p class="strictness-pending" id="strictness-pending" aria-live="polite"></p>
+      </fieldset>
+
+      <dl class="mini-stats">
+        <div><dt>Hits</dt><dd id="stat-hits">0</dd></div>
+        <div><dt>Band</dt><dd id="stat-band">±50¢ · 0.75 s</dd></div>
+        <div><dt>Last hit avg error</dt><dd id="stat-avg">–</dd></div>
+      </dl>
+    </section>
+    <section class="card mic-card" aria-labelledby="mic-heading">
+      <h2 id="mic-heading">Microphone</h2>
+      <p class="hint">The bar shows how loudly the app hears you. Sing so it passes the dashed line.</p>
+
+      <div class="meter-block">
+        <div class="meter-labels">
+          <span id="meter-label" class="meter-label">Input level</span>
+          <span id="meter-value" class="meter-value" aria-hidden="true">–</span>
+        </div>
+        <div id="level-meter" class="meter" role="meter"
+             aria-labelledby="meter-label" aria-valuemin="-60" aria-valuemax="0"
+             aria-valuenow="-60" aria-valuetext="No input">
+          <div class="meter-fill"></div>
+          <div class="meter-peak"></div>
+          <div class="meter-threshold" title="Below this line the app treats input as silence"></div>
+        </div>
+        <p id="meter-hint" class="meter-hint" aria-live="polite">Microphone is off.</p>
+      </div>
+
+      <p id="mic-details" class="details" hidden></p>
+    </section>
+
+    <p class="privacy-note">
+      <span aria-hidden="true">🔒</span>
+      Everything runs in your browser. No audio ever leaves this device.
+    </p>
+  </main>
+
+  <dialog id="settings-dialog" class="settings-dialog" aria-labelledby="settings-title">
+    <div class="dialog-header">
+      <h2 id="settings-title">Settings</h2>
+      <button type="button" class="icon-button" data-close aria-label="Close settings">
+        <span aria-hidden="true">✕</span>
+      </button>
+    </div>
+
+    <div class="dialog-body">
+      <section class="settings-section" id="settings-accuracy" aria-labelledby="set-acc-h">
+        <h3 id="set-acc-h">Accuracy</h3>
+        <label class="field">
+          <span class="field-label">Strictness</span>
+          <select data-setting="strictness" id="set-strictness"></select>
+        </label>
+        <div class="custom-fields" data-show-if="strictness=custom">
+          <label class="field field-wide">
+            <span class="field-label">How close counts as on target
+              <span class="field-value" data-value-for="customToleranceCents"></span></span>
+            <input type="range" data-setting="customToleranceCents" data-type="number">
+          </label>
+          <label class="field field-wide">
+            <span class="field-label">How long to hold it
+              <span class="field-value" data-value-for="customHoldMs"></span></span>
+            <input type="range" data-setting="customHoldMs" data-type="number">
+          </label>
+        </div>
+        <p class="setting-note" data-show-if="strictness!=custom">
+          Choose <strong>Custom</strong> to set your own tolerance and hold time.
+        </p>
+        <label class="check">
+          <input type="checkbox" data-setting="exactOctave">
+          <span>Exact octave only
+            <small>Off (recommended): singing the note in any octave counts, so low and high voices can both match it.</small></span>
+        </label>
+      </section>
+
+      <section class="settings-section" aria-labelledby="set-tone-h">
+        <h3 id="set-tone-h">Reference tone</h3>
+        <div class="settings-row">
+          <label class="field">
+            <span class="field-label">Sound</span>
+            <select data-setting="toneTimbre" id="set-timbre"></select>
+          </label>
+          <label class="field field-wide">
+            <span class="field-label">Volume <span class="field-value" data-value-for="toneVolume"></span></span>
+            <input type="range" min="0" max="1" step="0.05" data-setting="toneVolume" data-type="number">
+          </label>
+        </div>
+        <label class="check">
+          <input type="checkbox" data-setting="autoPlay">
+          <span>Play the note automatically when I pick it or start the mic</span>
+        </label>
+        <label class="check">
+          <input type="checkbox" data-setting="continuousTone">
+          <span>Keep playing while I sing <strong>(headphones only)</strong></span>
+        </label>
+        <p class="tone-tip" data-warn-if="continuousTone">
+          <span aria-hidden="true">🎧</span>
+          Headphones work best. Through speakers the microphone hears the reference note too,
+          so the app pauses listening while the note plays. With “Keep playing” on it can’t,
+          so only use that with headphones.
+        </p>
+      </section>
+
+      <section class="settings-section" aria-labelledby="set-fb-h">
+        <h3 id="set-fb-h">Feedback</h3>
+        <label class="check">
+          <input type="checkbox" data-setting="chime">
+          <span>Play a soft chime when you hit the note</span>
+        </label>
+      </section>
+
+      <section class="settings-section" aria-labelledby="set-disp-h">
+        <h3 id="set-disp-h">Display</h3>
+        <fieldset class="seg seg-small" aria-label="Theme">
+          <label class="seg-item"><input type="radio" name="set-theme" value="system" data-setting="theme"><span>System</span></label>
+          <label class="seg-item"><input type="radio" name="set-theme" value="light" data-setting="theme"><span>Light</span></label>
+          <label class="seg-item"><input type="radio" name="set-theme" value="dark" data-setting="theme"><span>Dark</span></label>
+        </fieldset>
+        <label class="check">
+          <input type="checkbox" data-setting="debug">
+          <span>Show detector debug info <small>(shortcut: D)</small></span>
+        </label>
+      </section>
+
+      <section class="settings-section" aria-labelledby="set-reset-h">
+        <h3 id="set-reset-h">Reset</h3>
+        <p class="setting-note">Settings are saved in this browser on this device only.</p>
+        <button type="button" class="secondary-button" id="settings-reset">Reset all settings</button>
+      </section>
+    </div>
+
+    <div class="dialog-footer">
+      <button type="button" class="primary-button" data-close>Done</button>
+    </div>
+  </dialog>
+
+  <aside id="debug-panel" class="debug-panel" aria-label="Detector debug info" hidden>
+    <h2 class="debug-title">Debug</h2>
+    <dl class="debug-grid">
+      <dt>State</dt><dd id="dbg-state">–</dd>
+      <dt>Volume</dt><dd id="dbg-db">–</dd>
+      <dt>Raw freq</dt><dd id="dbg-raw">–</dd>
+      <dt>Raw note</dt><dd id="dbg-raw-note">–</dd>
+      <dt>Confidence</dt><dd id="dbg-conf">–</dd>
+      <dt>Smoothed</dt><dd id="dbg-smooth">–</dd>
+      <dt>Detect time</dt><dd id="dbg-ms">–</dd>
+      <dt>Input</dt><dd id="dbg-input">–</dd>
+      <dt>Target err</dt><dd id="dbg-target">–</dd>
+      <dt>Hold</dt><dd id="dbg-hold">–</dd>
+      <dt>Gates</dt><dd id="dbg-gates">–</dd>
+    </dl>
+  </aside>
+</body>
+</html>

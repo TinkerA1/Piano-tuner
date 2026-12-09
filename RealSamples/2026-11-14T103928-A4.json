@@ -1,0 +1,76 @@
+{
+  "a4" : 440,
+  "appVersion" : "1.0",
+  "curveCentsFromET" : 0,
+  "curveInharmonicity" : 0.0006941938485763127,
+  "detectedKey" : 49,
+  "frameInharmonicity" : 0.0007723683615625306,
+  "key" : 49,
+  "levelDB" : -44.616886138916016,
+  "liveCents" : 4.57972586475677,
+  "measuredF1" : 441.1722813473132,
+  "mode" : "auto",
+  "note" : "A4",
+  "onsetAgeSeconds" : 0.6613333333333333,
+  "partials" : [
+    {
+      "cents" : 4.110560736548315,
+      "frequency" : 441.0459565581748,
+      "n" : 1,
+      "snr" : 50.67748260498047
+    },
+    {
+      "cents" : 5.032300917213669,
+      "frequency" : 883.479568274095,
+      "n" : 2,
+      "snr" : 57.3515625
+    },
+    {
+      "cents" : 4.2858545225809195,
+      "frequency" : 1326.9386483564906,
+      "n" : 3,
+      "snr" : 29.883567810058594
+    },
+    {
+      "cents" : 5.821876472788397,
+      "frequency" : 1775.0926444435897,
+      "n" : 4,
+      "snr" : 47.711341857910156
+    },
+    {
+      "cents" : 5.637792113578693,
+      "frequency" : 2225.4739089421146,
+      "n" : 5,
+      "snr" : 27.6634521484375
+    },
+    {
+      "cents" : 8.021672229456815,
+      "frequency" : 2684.2660692157588,
+      "n" : 6,
+      "snr" : 26.65764617919922
+    },
+    {
+      "cents" : 7.306806211446413,
+      "frequency" : 3144.101254621764,
+      "n" : 7,
+      "snr" : 40.8154296875
+    },
+    {
+      "cents" : 8.315904779329731,
+      "frequency" : 3613.4115223860376,
+      "n" : 8,
+      "snr" : 34.781219482421875
+    }
+  ],
+  "pianoKind" : "babyGrand",
+  "pianoName" : "My Piano",
+  "quality" : 1,
+  "recordedAt" : "2026-11-14T15:39:28Z",
+  "sampleRate" : 48000,
+  "seconds" : 5,
+  "steadyCents" : 4.428225415401719,
+  "steadyReadingsEnabled" : true,
+  "style" : "balanced",
+  "targetF1" : 440,
+  "tool" : "pitch"
+}
